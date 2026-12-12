@@ -576,9 +576,9 @@ require('LibraryGridArm.releaseMemory' in glow and 'UIApplication.didReceiveMemo
         and 'if window == nil { releaseResources() } else { restoreDrawables() }' in glow
         and 'NotificationCenter.default.post(name: LibraryGridArm.releaseMemory' in library,
         'memory: the glow\'s textures go on a memory warning and a game start, the drawables when the library is off screen')
-require('static let diskCap = 300 * 1024 * 1024' in cover_cache and 'static func trimDisk(cap: Int)' in cover_cache
+require('static let diskCap = (GameRecommendations.fourGBDevice ? 150 : 300) * 1024 * 1024' in cover_cache and 'static func trimDisk(cap: Int)' in cover_cache
         and 'setAttributes([.modificationDate: Date()]' in cover_cache and 'func releaseMemory()' in cover_cache,
-        'memory: the cover files on disk are capped at 300 MB (least recently used first); a game start frees the decoded bitmaps')
+        'memory: the cover files on disk are capped (300 MB, 150 MB on a 4 GB iPhone, least recently used first); a game start frees the decoded bitmaps')
 
 # The store sections (GOG, itch.io, Epic Games, EA app) follow Steam and Other games on the grid as on the original page, each one
 # hosted whole; their sheets belong to the page, not to a cell the grid can reuse.
