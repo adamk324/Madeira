@@ -146,8 +146,13 @@ final class LibraryGlowView: UIView {
         let art = LibraryGridGeometry.artworkRect(cardWidth: cardWidth).width
         return art * Self.scale(artWidth: art, reference: referenceArt) * (Self.spread + Self.reach)
     }
-    nonisolated static let overscan: CGFloat = 0.4
-    nonisolated static let maximumScale: CGFloat = 2
+    /// The offscreen margin and the largest texture scale. On a 4 GB iPhone both
+    /// are cut (0.25 and 1.5): the glow's drawable is viewport height times
+    /// 1 + 2 x overscan, so the margin is most of its pixels, and the texture
+    /// scale multiplies them again. The glow is decorative; this keeps it
+    /// visible while roughly halving what it costs.
+    nonisolated static let overscan: CGFloat = GameRecommendations.fourGBDevice ? 0.25 : 0.4
+    nonisolated static let maximumScale: CGFloat = GameRecommendations.fourGBDevice ? 1.5 : 2
 
     private struct Entry {
         var texture: MTLTexture?

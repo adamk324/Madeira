@@ -128,6 +128,13 @@ enum GameRecommendations {
     /// `smallRAMConfig`; a 12 GB phone or a 16 GB iPad does not.
     static var smallRAMDevice: Bool { deviceRAMBytes < 10 << 30 }
 
+    /// A 4 GB iPhone (11, 12, 13, SE 3rd generation): under 5 GB installed, as
+    /// hw.memsize reports it. iOS 26 still runs on these, and they are the
+    /// tightest devices Madeira supports. On them the library's cover cache,
+    /// prefetching and glow are sized down (LibraryCoverCache, LibraryGridGlow)
+    /// and Settings › Memory & sync offers the one-tap 4 GB runtime profile.
+    static var fourGBDevice: Bool { deviceRAMBytes < 5 << 30 }
+
     // MARK: The lists
 
     /// Red Dead Redemption 2 from Steam, through Madeira Dock: the build 463

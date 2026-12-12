@@ -5150,6 +5150,25 @@ struct RuntimeMemorySyncSettings: View {
 
     /// The configured value in MB, shown as itself even when it is not one of the choices.
     static func intKey(_ key: String) -> Int { Int(MadeiraConfig.get(key) ?? "") ?? 0 }
+    /// The runtime profile a 4 GB iPhone gets in one tap: the file-backed swap
+    /// tier on with broad coverage (guest memory backed by the swap file does
+    /// not count against the jetsam limit) and 1 GB of video memory. The JIT
+    /// pool stays at its default: 896 MB is already the ceiling those devices
+    /// were tuned around (the notes in ContentView.swift). Every key is an
+    /// ordinary madeira.cfg entry, so the pickers above can change or remove it.
+    static let fourGBProfile: [(String, String)] = [
+        ("swap-mb", "4096"),
+        ("env.MADEIRA_SWAP_COVERAGE", "broad"),
+        ("vram-mb", "1024"),
+    ]
+    private func applyFourGBProfile() {
+        for (key, value) in Self.fourGBProfile { MadeiraConfig.set(key, value) }
+        poolMB = Self.intKey("pool"); vramMB = Self.intKey("vram-mb"); swapMB = Self.intKey("swap-mb")
+        donorPoolMB = Self.intKey("donor-pool-mb"); coverage = Self.currentCoverage()
+        changed = true
+        LogStore.shared.log("[runtime-settings] 4 GB profile: "
+                            + Self.fourGBProfile.map { "\($0.0)=\($0.1)" }.joined(separator: " "))
+    }
     static func currentCoverage() -> String {
         let v = (MadeiraConfig.get("env.MADEIRA_SWAP_COVERAGE") ?? "").lowercased()
         if v.isEmpty { return swapModeBroad ? "broad" : "" }
@@ -5218,6 +5237,11 @@ struct RuntimeMemorySyncSettings: View {
                 MadeiraConfig.set("eco", on ? "1" : nil)
                 LogStore.shared.log("[runtime-settings] eco=\(on ? 1 : 0)")
             }))
+            if GameRecommendations.fourGBDevice {
+                Button { applyFourGBProfile() } label: {
+                    Label("Use the 4 GB iPhone profile", systemImage: "memorychip")
+                }
+            }
             Button { open(.allSettings) } label: {
                 Label("All settings (\(ConfigCatalog.generated.count - Self.featuredKeys.count) more)", systemImage: "slider.horizontal.3")
             }
@@ -5230,6 +5254,9 @@ struct RuntimeMemorySyncSettings: View {
                 Text("Donor pool gives the swap tier RAM that does not count against Madeira's memory limit: memory donated by Madeira's helper extension, which creates it, hands it over and exits, used before the swap file while the phone has memory to spare. It stops taking more when iOS reports memory pressure. Experimental; needs the swap tier on.")
                 Text("Sync engine: Fastsync (the default) handles events and semaphores in-process; its per-game options are in each game's details. Madsync is the older in-process engine. Wine standard sync uses neither. Only one engine runs at a time.")
                 Text("Eco mode starts every game with its threads at a low priority, which saves power but makes games run slower. Off by default. It is meant for loading screens: Eco mode in the in-game menu turns it on and off while a game runs.")
+                if GameRecommendations.fourGBDevice {
+                    Text("4 GB iPhone: the profile turns the swap tier on with broad coverage and sets video memory to 1 GB. It trades some speed for surviving long sessions; restart after applying.")
+                }
                 if changed { Text("Restart Madeira (close it from the app switcher) for these changes to apply.").foregroundStyle(.orange) }
             }
         }

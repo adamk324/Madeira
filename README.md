@@ -18,6 +18,12 @@ are, unmodified, inside a single iOS app.
 > but performance and compatibility vary from game to game, and things change
 > quickly. Expect rough edges.
 
+> [!TIP]
+> **This fork is tuned for 4 GB iPhones** (iPhone 11, 12, 13 and SE 3rd generation,
+> which iOS 26 still supports): the library's cover cache, prefetching and glow are
+> sized down on those devices, and Settings › Memory & sync offers a one-tap 4 GB
+> runtime profile. See [docs/4GB.md](docs/4GB.md).
+
 ## How it works
 
 | Layer | What it does |

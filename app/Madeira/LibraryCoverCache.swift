@@ -33,13 +33,17 @@ final class LibraryCoverCache {
     /// The keys that landed since the last frame, once per frame: the grid takes one pass over its visible cells however many covers landed.
     let batches = PassthroughSubject<Set<String>, Never>()
 
-    static let budget = 48 * 1024 * 1024
-    static let budgetCeiling = 128 * 1024 * 1024
+    /// On a 4 GB iPhone everything here is halved: the resident cover bitmaps
+    /// (24 MB, 64 MB at most), the disk copies kept (150 MB) and the downloads
+    /// in flight, which bound decodes as much as memory. The grid still shows a
+    /// full screen of covers; it just keeps fewer of them ready off screen.
+    static let budget = GameRecommendations.fourGBDevice ? 24 * 1024 * 1024 : 48 * 1024 * 1024
+    static let budgetCeiling = GameRecommendations.fourGBDevice ? 64 * 1024 * 1024 : 128 * 1024 * 1024
     /// Pixel widths are rounded up to this step, so nearby sizes share a bitmap (4 bytes x 48 x n: every row a multiple of 64 bytes, the stride the compositor wants).
     nonisolated static let step = 48
     /// Steam downloads in flight at once: all of them, and the share that may be prefetch. The cap keeps decodes and memory in step; it is not there to protect the line.
-    static let netCap = 12
-    static let netCapAhead = 6
+    static let netCap = GameRecommendations.fourGBDevice ? 6 : 12
+    static let netCapAhead = GameRecommendations.fourGBDevice ? 3 : 6
 
     private final class Box { let image: UIImage; init(_ image: UIImage) { self.image = image } }
     private let memory = NSCache<NSString, Box>()
@@ -49,13 +53,13 @@ final class LibraryCoverCache {
     static let retryAfter: TimeInterval = 60
     private let queue: OperationQueue = {
         let queue = OperationQueue()
-        queue.maxConcurrentOperationCount = 4
+        queue.maxConcurrentOperationCount = GameRecommendations.fourGBDevice ? 2 : 4
         queue.qualityOfService = .userInitiated
         return queue
     }()
     private let aheadQueue: OperationQueue = {
         let queue = OperationQueue()
-        queue.maxConcurrentOperationCount = 2
+        queue.maxConcurrentOperationCount = GameRecommendations.fourGBDevice ? 1 : 2
         queue.qualityOfService = .utility
         return queue
     }()
@@ -79,7 +83,7 @@ final class LibraryCoverCache {
 
     // MARK: Disk
 
-    nonisolated static let diskCap = 300 * 1024 * 1024
+    nonisolated static let diskCap = (GameRecommendations.fourGBDevice ? 150 : 300) * 1024 * 1024
     private var landedSinceTrim = 0
 
     nonisolated private static func trimDiskInBackground() {
@@ -168,7 +172,7 @@ final class LibraryCoverCache {
     private func drainPrefetch() {
         let items = prefetchQueue
         prefetchQueue = []
-        for (index, (source, width)) in items.prefix(200).enumerated() {
+        for (index, (source, width)) in items.prefix(GameRecommendations.fourGBDevice ? 100 : 200).enumerated() {
             load(source, bucket: Self.bucket(width), priority: .veryLow, rank: 1_000_000 + index)
         }
     }
@@ -182,7 +186,7 @@ final class LibraryCoverCache {
     func prefetchAhead(_ items: [(Source, Int)]) {
         guard !paused, !items.isEmpty else { return }
         aheadGeneration += 1
-        for (index, (source, width)) in items.prefix(120).enumerated() {
+        for (index, (source, width)) in items.prefix(GameRecommendations.fourGBDevice ? 60 : 120).enumerated() {
             let bucket = Self.bucket(width)
             if memory.object(forKey: name(source.variant, bucket)) != nil { continue }
             load(source, bucket: bucket, priority: .low, rank: index - aheadGeneration * 100_000, lane: .ahead)
